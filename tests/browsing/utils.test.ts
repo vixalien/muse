@@ -11,10 +11,7 @@ import * as muse from "../../src/mod.ts"
 
 it("get_timestamp", () => {
   const one_day = 24 * 60 * 60 * 1000;
-  const timestamp = Math.round(
-    (new Date().getTime() - new Date(0).getTime()) /
-      one_day,
-  ) - 7;
+  const timestamp = Math.round(Date.now() / one_day) - 7;
   assertEquals(muse.get_timestamp(), timestamp);
 });
 
