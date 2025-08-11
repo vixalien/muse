@@ -1,11 +1,12 @@
 // This module gets all translated strings for all languages
 import LOCALES from "../../locales/locales.json" with { type: "json" };
+import { MuseError } from "../../mod.ts";
 
 import { request_json } from "../../src/mixins/_request.ts";
-import { set_option } from "../../src/mod.ts";
+import { ERROR_CODE, set_option } from "../../src/mod.ts";
 import { setup } from "../../src/setup.ts";
 import { DenoFileStore } from "../../src/store.ts";
-import { jo, jom } from "../../src/util.ts";
+import { jm, jo } from "../../src/util.ts";
 import { cache_fetch } from "../../src/util/cache-fetch.ts";
 
 setup({
@@ -154,15 +155,6 @@ async function get_uri_response(
   return null;
 }
 
-export interface PathDeclaration {
-  path: string;
-  value: string;
-  parent: any;
-  parentProperty: string;
-  hasArrExpr: boolean;
-  pointer: string;
-}
-
 export interface FetchMapItem {
   uri: string;
   paths: string[];
@@ -172,14 +164,14 @@ export const fetch_map: FetchMapItem[] = [
   {
     uri: "browse:FEmusic_explore",
     paths: [
-      "json.contents.singleColumnBrowseResultsRenderer.tabs.0.tabRenderer.content.sectionListRenderer.contents[1:].musicCarouselShelfRenderer.header.musicCarouselShelfBasicHeaderRenderer.title.runs[0].text",
+      "json.contents.singleColumnBrowseResultsRenderer.tabs.0.tabRenderer.content.sectionListRenderer.contents[1:].musicCarouselShelfRenderer.header.musicCarouselShelfBasicHeaderRenderer.title.runs.0.text",
     ],
   },
   {
     // We select the US because they are the ones who can see Genres
     uri: "browse:FEmusic_charts?formData.selectedValues=[US]",
     paths: [
-      "json.contents.singleColumnBrowseResultsRenderer.tabs.0.tabRenderer.content.sectionListRenderer.contents.*.musicCarouselShelfRenderer.header.musicCarouselShelfBasicHeaderRenderer.title.runs[0].text",
+      "json.contents.singleColumnBrowseResultsRenderer.tabs.0.tabRenderer.content.sectionListRenderer.contents.*.musicCarouselShelfRenderer.header.musicCarouselShelfBasicHeaderRenderer.title.runs.0.text",
     ],
   },
   {
@@ -188,8 +180,8 @@ export const fetch_map: FetchMapItem[] = [
     // and make sure the item you add is NOT the first item in any category
     uri: "browse:UC9vrvNSL3xcWGSkV86REBSg",
     paths: [
-      "json.contents.singleColumnBrowseResultsRenderer.tabs.0.tabRenderer.content.sectionListRenderer.contents.*.musicShelfRenderer.title.runs[0].text",
-      "json.contents.singleColumnBrowseResultsRenderer.tabs.0.tabRenderer.content.sectionListRenderer.contents.*.musicCarouselShelfRenderer.header.musicCarouselShelfBasicHeaderRenderer.title.runs[0].text",
+      "json.contents.singleColumnBrowseResultsRenderer.tabs.0.tabRenderer.content.sectionListRenderer.contents.*.musicShelfRenderer.title.runs.0.text",
+      "json.contents.singleColumnBrowseResultsRenderer.tabs.0.tabRenderer.content.sectionListRenderer.contents.*.musicCarouselShelfRenderer.header.musicCarouselShelfBasicHeaderRenderer.title.runs.0.text",
     ],
   },
   {
@@ -204,13 +196,13 @@ export const fetch_map: FetchMapItem[] = [
     uri: "search:get+lucky",
     paths: [
       "json.contents.tabbedSearchResultsRenderer.tabs.0.tabRenderer.content.sectionListRenderer.header.chipCloudRenderer.chips.*.chipCloudChipRenderer.text.runs.0.text",
-      "json.contents.tabbedSearchResultsRenderer.tabs.0.tabRenderer.content.sectionListRenderer.contents.*.musicShelfRenderer.contents.0.musicResponsiveListItemRenderer.flexColumns.1.musicResponsiveListItemFlexColumnRenderer.text.runs[0].text",
+      "json.contents.tabbedSearchResultsRenderer.tabs.0.tabRenderer.content.sectionListRenderer.contents.*.musicShelfRenderer.contents.0.musicResponsiveListItemRenderer.flexColumns.1.musicResponsiveListItemFlexColumnRenderer.text.runs.0.text",
       "json.contents.tabbedSearchResultsRenderer.tabs.0.tabRenderer.content.sectionListRenderer.contents.0.musicCardShelfRenderer.subtitle.runs.0.text",
     ],
   },
 ];
 
-const base_strings = new Map();
+const base_strings = new Map<string, string>();
 
 async function get_language_map() {
   const map = new Map<string, [uri: string, path: string]>();
@@ -219,13 +211,18 @@ async function get_language_map() {
     const data = await get_uri_response(item.uri);
 
     for (const path of item.paths) {
-      const items = jom(data, path, "all") as PathDeclaration[] ??
-        [];
+      const items = jm(data, path, "all");
 
       english_strings.forEach((string, key) => {
         const match = items.find((item) => item.value === string);
 
         if (!match) return;
+        if (typeof match.value !== "string") {
+          throw new MuseError(
+            ERROR_CODE.PARSING_INVALID_JSON,
+            `Expected string value for key "${key}": ${JSON.stringify(match)}`,
+          );
+        }
 
         map.set(key, [item.uri, match.path]);
         base_strings.set(key, match.value);
@@ -237,16 +234,6 @@ async function get_language_map() {
 }
 
 const base_map = await get_language_map();
-
-async function _test_fetch_map_item(item: FetchMapItem) {
-  const data = await get_uri_response(item.uri);
-
-  const items =
-    item.paths.map((path) => jom(data, path)).flat() as PathDeclaration[] ??
-      [];
-
-  console.log("items", items);
-}
 
 // console.log("base map", base_strings);
 
