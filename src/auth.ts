@@ -130,9 +130,7 @@ export class Authenticator extends EventTarget {
       throw new MuseError(
         ERROR_CODE.AUTH_CANT_GET_LOGIN_CODE,
         "Can't get login code",
-        {
-          cause: text,
-        },
+        { cause: text },
       );
     }
 
@@ -165,19 +163,13 @@ export class Authenticator extends EventTarget {
     let code: string, interval: number, signal: AbortSignal | undefined;
 
     if (typeof args[0] === "string") {
-      code = args[0];
-      interval = args[1] ?? 5;
-      signal = args[2];
+      [code, interval = 5, signal] = args;
     } else {
-      code = args[0].device_code;
-      interval = args[0].interval;
-      signal = args[1];
+      [{ device_code: code, interval }, signal] = args;
     }
 
     while (!res || !res.refresh_token) {
-      if (signal?.aborted) {
-        throw new DOMException("Aborted", "AbortError");
-      }
+      signal?.throwIfAborted();
 
       const response = await this.client.request(
         "https://oauth2.googleapis.com/token",
@@ -253,7 +245,7 @@ export class Authenticator extends EventTarget {
         expires_date: new Date(Date.now() + new_token.expires_in * 1000),
       };
 
-      return this.token!;
+      return this.token;
     }
 
     return token;
