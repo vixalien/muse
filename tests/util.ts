@@ -40,11 +40,9 @@ export const auth_flow = async () => {
 };
 
 export const init_client = () => {
-  const client = setup({
+  setup({
     store: new DenoFileStore("store/muse-store.json"),
   });
 
   auth_flow();
-
-  return client;
 };
