@@ -41,7 +41,12 @@ export function get_option<Name extends keyof Options>(name: Name) {
 }
 
 export function set_options(passed_options: Partial<Options>) {
-  Object.assign(options, passed_options);
+  Object.assign(
+    options,
+    Object.fromEntries(
+      Object.entries(passed_options).filter(([, value]) => value !== undefined),
+    ),
+  );
 }
 
 export function set_option<Name extends keyof Options>(
