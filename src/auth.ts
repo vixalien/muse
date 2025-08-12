@@ -4,6 +4,19 @@ import { wait } from "./util.ts";
 import { Store } from "./store.ts";
 import { ERROR_CODE, MuseError } from "./errors.ts";
 
+interface TokenResponseFromLoginCode {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in: number;
+  scope: string;
+}
+
+type TokenResponseFromRefreshToken = Omit<
+  TokenResponseFromLoginCode,
+  "refresh_token"
+>;
+
 export interface Token {
   access_token: string;
   refresh_token: string;
@@ -95,10 +108,10 @@ export class Authenticator extends EventTarget {
       let fn: () => Promise<void> = () => Promise.resolve();
       this.dispatchEvent(
         new CustomEvent("requires-login", {
-          detail: (_fn: () => Promise<void>) => {
+          detail: (_fn) => {
             fn = _fn;
           },
-        }) as RequiresLoginEvent,
+        }) satisfies RequiresLoginEvent,
       );
 
       await fn();
@@ -130,13 +143,11 @@ export class Authenticator extends EventTarget {
       throw new MuseError(
         ERROR_CODE.AUTH_CANT_GET_LOGIN_CODE,
         "Can't get login code",
-        {
-          cause: text,
-        },
+        { cause: text },
       );
     }
 
-    const data = response.json() as Promise<LoginCode>;
+    const data = await response.json() as LoginCode;
 
     return data;
   }
@@ -159,25 +170,19 @@ export class Authenticator extends EventTarget {
   ): Promise<Token>;
 
   async load_token_with_code(...args: any[]): Promise<Token> {
-    let res: Token | null = null;
+    let res: TokenResponseFromLoginCode | null = null;
     let tries = 0;
 
     let code: string, interval: number, signal: AbortSignal | undefined;
 
     if (typeof args[0] === "string") {
-      code = args[0];
-      interval = args[1] ?? 5;
-      signal = args[2];
+      [code, interval = 5, signal] = args;
     } else {
-      code = args[0].device_code;
-      interval = args[0].interval;
-      signal = args[1];
+      [{ device_code: code, interval }, signal] = args;
     }
 
     while (!res || !res.refresh_token) {
-      if (signal?.aborted) {
-        throw new DOMException("Aborted", "AbortError");
-      }
+      signal?.throwIfAborted();
 
       const response = await this.client.request(
         "https://oauth2.googleapis.com/token",
@@ -193,7 +198,7 @@ export class Authenticator extends EventTarget {
         },
       );
 
-      res = await response.json() as Token;
+      res = await response.json() as TokenResponseFromLoginCode;
 
       if (!response.ok) await wait(interval * 1000);
 
@@ -245,7 +250,7 @@ export class Authenticator extends EventTarget {
         );
       }
 
-      const new_token = await res.json() as Token;
+      const new_token = await res.json() as TokenResponseFromRefreshToken;
 
       this.token = {
         ...token,
@@ -253,7 +258,7 @@ export class Authenticator extends EventTarget {
         expires_date: new Date(Date.now() + new_token.expires_in * 1000),
       };
 
-      return this.token!;
+      return this.token;
     }
 
     return token;
