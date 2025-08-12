@@ -56,26 +56,24 @@ export interface SetupOptions extends Omit<Options, "auth"> {
 }
 
 export function setup(passed_options: Partial<SetupOptions> = {}) {
-  const options_without_auth = { ...passed_options };
-  delete options_without_auth.auth;
+  set_options({ ...passed_options, auth: undefined });
 
-  set_options(options_without_auth as Omit<Options, "auth">);
-
-  if (passed_options.store) {
-    const visitor_id = passed_options.store.get("visitor_id");
+  const { auth, store, client } = passed_options;
+  if (store) {
+    const visitor_id = store.get("visitor_id");
     if (visitor_id) {
       set_option("visitor_id", visitor_id as string);
     }
   }
 
-  if (passed_options.auth || passed_options.client || passed_options.store) {
-    if (passed_options.auth instanceof Authenticator) {
-      options.auth = passed_options.auth;
+  if (auth || client || store) {
+    if (auth instanceof Authenticator) {
+      options.auth = auth;
     } else {
       options.auth = new Authenticator({
         client: options.client,
         store: options.store,
-        ...(passed_options.auth ?? {}) as PureAuthenticatorOptions,
+        token: auth?.token,
       });
     }
   }
