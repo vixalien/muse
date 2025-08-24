@@ -69,7 +69,7 @@ export class FetchClient extends RequestClient {
     // headers.set("X-Goog-Visitor-Id", get_option("visitor_id"));
 
     if (lang) {
-      if (LOCALES.languages.findIndex((e) => e.value === lang) < 0) {
+      if (!LOCALES.languages.some((e) => e.value === lang)) {
         throw new MuseError(
           ERROR_CODE.UNSUPPORTED_LANGUAGE,
           `Unsupported locale: ${lang}`,
@@ -86,7 +86,7 @@ export class FetchClient extends RequestClient {
     }
 
     if (location) {
-      if (LOCALES.locations.findIndex((e) => e.value === location) < 0) {
+      if (!LOCALES.locations.some((e) => e.value === location)) {
         throw new MuseError(
           ERROR_CODE.UNSUPPORTED_LOCATION,
           `Unsupported location: ${location}`,
