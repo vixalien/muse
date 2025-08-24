@@ -25,10 +25,10 @@ export function get_menu_playlists(data: any) {
   const watch_menu = find_objects_by_key(
     j(data, MENU_ITEMS),
     "menuNavigationItemRenderer",
-  ) as any;
+  );
 
   for (
-    const item of watch_menu.map((menu: any) => menu.menuNavigationItemRenderer)
+    const item of watch_menu.map((menu) => menu.menuNavigationItemRenderer)
   ) {
     const icon = j(item, "icon.iconType");
 

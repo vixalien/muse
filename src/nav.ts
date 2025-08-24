@@ -96,8 +96,46 @@ interface ObjectWithNested {
   [key: number]: any;
 }
 
-type ObjectList = Array<{ [key: string]: any } | ObjectWithNested>;
+type ObjectList = ReadonlyArray<{ [key: string]: any } | ObjectWithNested>;
 
+export function find_object_by_key<
+  const K extends string,
+  T extends { [key in K]?: any },
+>(
+  objectList: ReadonlyArray<T>,
+  key: K,
+  nested?: undefined,
+  isKey?: false,
+): T | null;
+export function find_object_by_key<
+  const K extends string,
+  T extends { [key in K]?: any },
+>(
+  objectList: ReadonlyArray<T>,
+  key: K,
+  nested: undefined,
+  isKey: true,
+): T[K] | null;
+export function find_object_by_key<
+  const K extends string,
+  T extends { [key in K]?: any },
+  const K2 extends string,
+>(
+  objectList: ReadonlyArray<{ [_key in K2]: T }>,
+  key: K,
+  nested: K2,
+  isKey?: false,
+): T | null;
+export function find_object_by_key<
+  const K extends string,
+  T extends { [key in K]?: any },
+  const K2 extends string,
+>(
+  objectList: ReadonlyArray<{ [_key in K2]: T }>,
+  key: K,
+  nested: K2,
+  isKey: true,
+): T[K] | null;
 export function find_object_by_key(
   objectList: ObjectList,
   key: string,
@@ -113,6 +151,23 @@ export function find_object_by_key(
   return null;
 }
 
+export function find_objects_by_key<
+  const K extends string,
+  T extends { [_key in K]?: any },
+>(
+  object_list: ReadonlyArray<T>,
+  key: K,
+  nested?: undefined,
+): T[];
+export function find_objects_by_key<
+  const K extends string,
+  T extends { [_key in K]?: any },
+  const K2 extends string,
+>(
+  object_list: ReadonlyArray<{ [_key in K2]: T }>,
+  key: K,
+  nested: K2,
+): T[];
 export function find_objects_by_key(
   object_list: any,
   key: string,
