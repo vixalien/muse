@@ -828,19 +828,20 @@ export function parse_watch_playlist(data: any): WatchPlaylist {
   };
 }
 
-type Translatable = keyof typeof STRINGS[keyof typeof STRINGS];
+type Language = keyof typeof STRINGS;
+type Translatable = keyof typeof STRINGS[Language];
 
-export function _(id: Translatable) {
-  const result = STRINGS[get_option("language") as keyof typeof STRINGS];
+export function _(id: Translatable): string {
+  const result = STRINGS[get_option("language") as Language];
 
   return result?.[id] ?? id;
 }
 
-export function __(value: string) {
+export function __(value: string): Translatable | null {
   // does the reverse of _()
   // it returns the key of the string or null if it doesn't exist
 
-  const result = STRINGS[get_option("language") as keyof typeof STRINGS];
+  const result = STRINGS[get_option("language") as Language];
 
   if (result) {
     for (const key in result) {
@@ -874,8 +875,8 @@ export function parse_two_columns(json: any) {
   };
 }
 
-export function parse_description_runs(runs: any) {
-  return runs.map((run: any) => {
+export function parse_description_runs(runs: any[]) {
+  return runs.map((run) => {
     return jo(run, "navigationEndpoint.urlEndpoint.url") ?? run.text;
   }).join("");
 }
