@@ -26,7 +26,7 @@ export enum ERROR_CODE {
 }
 
 export class MuseError extends Error {
-  name = "MuseError";
+  override name = "MuseError";
   code: ERROR_CODE;
   constructor(code: ERROR_CODE, message: string, options?: ErrorOptions) {
     super(message, options);

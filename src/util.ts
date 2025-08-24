@@ -17,32 +17,31 @@ export const debug = (...args: unknown[]) => {
   if (get_option("debug")) console.debug(...args);
 };
 
-export const jom = (
-  json: unknown,
-  path: string,
-  resultType?: JSONPathOptions["resultType"],
-): any => {
-  const result = JSONPath({ path, json: json as JSON, resultType });
-  return result.length ? result : null;
-};
-export const jo = (
-  json: unknown,
-  path: string,
-  ...others: string[]
-): any => {
-  const result = JSONPath({
-    path: [path, ...others].join("."),
-    json: json as JSON,
-  });
+export interface JSONPathAllItem {
+  path: string;
+  value: any;
+  parent: any;
+  parentProperty: string;
+  hasArrExpr: boolean;
+  pointer: string;
+}
+
+export const jm: {
+  (json: unknown, path: string, resultType?: "value"): any[];
+  (json: unknown, path: string, resultType: "all"): JSONPathAllItem[];
+} = (json: unknown, path: string, resultType): any =>
+  JSONPath({ path, json: json as JSON, resultType });
+export const jo = (json: unknown, ...paths: [string, ...string[]]): any => {
+  const result = jm(json, paths.join("."));
   return result.length ? result[0] : null;
 };
-export const j = (json: unknown, path: string, ...others: string[]) => {
-  const result = jo(json, path, ...others);
+export const j = (json: unknown, ...paths: [string, ...string[]]) => {
+  const result = jo(json, ...paths);
 
   if (result == null) {
     throw new MuseError(
       ERROR_CODE.PARSING_INVALID_JSON,
-      `JSONPath expression "${[path, ...others]}" returned nothing`,
+      `JSONPath expression "${paths.join(".")}" returned nothing`,
     );
   }
 

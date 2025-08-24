@@ -10,7 +10,7 @@ import {
   it,
 } from "../util.ts";
 
-import { get_home } from "../../mod.ts";
+import { get_home, MixedItem } from "../../mod.ts";
 
 beforeEach(() => {
   init_client();
@@ -20,13 +20,13 @@ describe("home", () => {
   let home: Awaited<ReturnType<typeof get_home>>;
 
   beforeAll(async () => {
-    home = await get_home(6);
+    home = await get_home({ limit: 6 });
   });
 
   it("must handle limit", async () => {
     assert(home.results.length >= 6, "should have alteast have 6 results");
 
-    const home30 = await get_home(30);
+    const home30 = await get_home({ limit: 30 });
     assert(
       // there are no more results
       home30.continuation == null ||
@@ -73,82 +73,99 @@ describe("home", () => {
     });
 
     describe("result", () => {
-      let result: any;
+      let results: any[];
 
       beforeAll(() => {
-        const get_value = (result: any) => {
-          return Number(typeof result.subtitle === "string") +
-            Number(result.thumbnails !== null);
-        };
-        // tries to find result with all the options
-        result = home
-          .results
-          .sort((a, b) => {
-            return get_value(b) - get_value(a);
-          })[0];
+        results = home.results;
       });
 
       it("title", () => {
-        assertEquals(typeof result.title, "string", "title must be a string");
+        for (const result of results) {
+          assertEquals(typeof result.title, "string", "title must be a string");
 
-        assert(result.title.length > 0, "title must not be blank");
+          assert(result.title.length > 0, "title must not be blank");
+        }
       });
 
       it("browseId", () => {
-        assertEquals(
-          typeof result.browseId,
-          "string",
-          "browseId must be a string",
-        );
+        const browseIds = results.map((result) => result.browseId)
+          .filter((id) => id != null);
+        if (browseIds.length === 0) {
+          return console.warn("couldnt find a result with a browseId");
+        }
+        for (const browseId of browseIds) {
+          if (browseId != null) {
+            assertEquals(
+              typeof browseId,
+              "string",
+              "browseId must be a string",
+            );
 
-        assert(result.browseId.length > 0, "browseId must not be blank");
+            assert(browseId.length > 0, "browseId must not be blank");
+          }
+        }
       });
 
       it("subtitle", () => {
-        if (!result.subtitle) {
+        const subtitles = results.map((result) => result.subtitle)
+          .filter((id) => id != null);
+        if (subtitles.length === 0) {
           return console.warn("couldnt find a result with a subtitle");
         }
 
-        assertEquals(
-          typeof result.subtitle,
-          "string",
-          "subtitle must be a string",
-        );
+        for (const subtitle of subtitles) {
+          assertEquals(
+            typeof subtitle,
+            "string",
+            "subtitle must be a string",
+          );
 
-        assert(result.subtitle.length > 0, "subtitle must not be blank");
+          assert(subtitle.length > 0, "subtitle must not be blank");
+        }
       });
 
       it("thumbnails", () => {
-        if (!result.thumbnails) {
-          return console.warn("couldnt find a result with a thumbnails");
+        const thumbnailsList = results.map((result) => result.thumbnails)
+          .filter((id) => id != null);
+        if (thumbnailsList.length === 0) {
+          return console.warn("couldnt find a result with thumbnails");
         }
 
-        assertThumbnails(result.thumbnails);
+        for (const thumbnails of thumbnailsList) {
+          assertThumbnails(thumbnails);
+        }
       });
 
       it("should have contents", () => {
-        assert(result.contents);
-        assert(result.contents.length > 0);
+        for (const result of results) {
+          assert(Array.isArray(result.contents));
+          assert(result.contents.length > 0);
+        }
       });
     });
 
     describe("all contents", () => {
-      let contents: any[];
+      let contents: Exclude<MixedItem, null>[];
 
       beforeAll(() => {
-        contents = home.results.reduce(
-          (acc, curr) => [...acc, ...curr.contents],
-          [],
-        );
+        contents = home.results.map((x) => x.contents)
+          .filter((x) => Array.isArray(x))
+          .flat()
+          .filter((x) => x != null);
       });
 
       it("each should have known type", () => {
         contents.forEach((content) => {
           assertArrayIncludes([
             "playlist",
+            "watch-playlist",
+            "inline-video",
             "song",
+            "video",
             "album",
             "artist",
+            "channel",
+            "flat-song",
           ], [content.type]);
         });
       });

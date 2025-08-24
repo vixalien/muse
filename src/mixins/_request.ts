@@ -51,7 +51,7 @@ export async function request(endpoint: string, options: FetchData) {
         ...CONSTANTS2.HEADERS,
         ...auth_headers,
         "Content-Type": "application/json",
-        "X-Goog-Request-Time": (new Date()).getTime().toString(),
+        "X-Goog-Request-Time": Date.now().toString(),
         ...options.headers,
       },
       params: {

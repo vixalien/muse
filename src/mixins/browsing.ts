@@ -388,7 +388,7 @@ export async function get_song(
       parse_format,
     ),
     expires: new Date(
-      new Date().getTime() +
+      Date.now() +
         (Number(response.streamingData.expiresInSeconds) * 1000),
     ),
     videoDetails: {
